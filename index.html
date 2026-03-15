@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TRHGN | The Renewed Hope Grassroot Network</title>
+    
+    <!-- Professional Libraries -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- Firebase Global Engine -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: { 
+                        rhgnGreen: '#008751', rhgnRed: '#E62020', rhgnBlue: '#00529B', 
+                        rhgnDarkBlue: '#001a33', rhgnGold: '#C5A059'
+                    },
+                    animation: {
+                        'bubble': 'bubble 4s ease-in-out infinite',
+                        'swipe': 'swipeIn 1s ease-out forwards'
+                    },
+                    keyframes: {
+                        bubble: { '0%, 100%': { transform: 'scale(1)' }, '50%': { transform: 'scale(1.03)' } },
+                        swipeIn: { '0%': { transform: 'translateX(50px)', opacity: '0' }, '100%': { transform: 'translateX(0)', opacity: '1' } }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; letter-spacing: -0.02em; scroll-behavior: smooth; }
+        [x-cloak] { display: none !important; }
+        .page-enter { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; } }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .snap-slider { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 1.5rem; padding-bottom: 1rem; }
+        .snap-card { flex: 0 0 85%; scroll-snap-align: center; cursor: pointer; transition: transform 0.3s; }
+        @media (min-width: 768px) { .snap-card { flex: 0 0 30%; } }
+        .logo-frame { background: white; border-radius: 9999px; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 2px solid #f1f1f1; }
+        .card-front { background: linear-gradient(90deg, #008751 0%, #008751 20%, #ffffff 20%, #ffffff 80%, #008751 80%, #008751 100%); position: relative; overflow: hidden; border: 1px solid #ddd; background-color: white; }
+        .card-back { background-color: #008751; position: relative; overflow: hidden; border: 1px solid #006b40; }
+        .nigeria-map-watermark { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 70%; opacity: 0.1; pointer-events: none; z-index: 0; }
+        .progress-bar { transition: width 0.3s ease; height: 100%; background: #008751; border-radius: 10px; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900" x-data="siteController()" x-init="initData()">
+
+    <!-- 🌐 GLOBAL NAVIGATION -->
+    <nav class="fixed w-full z-[100] bg-white/95 backdrop-blur-md border-b border-slate-200 h-20 flex items-center shadow-sm">
+        <div class="max-w-7xl mx-auto px-6 w-full flex justify-between items-center">
+            <div class="flex items-center space-x-3 cursor-pointer" @click="handleNav('home')">
+                <div class="w-14 h-14 logo-frame p-0.5 shadow-inner">
+                    <img x-show="siteLogo" :src="siteLogo" crossorigin="anonymous" class="w-full h-full object-contain">
+                    <i x-show="!siteLogo" class="fa-solid fa-network-wired text-slate-400"></i>
+                </div>
+                <div class="flex flex-col">
+                    <h1 class="font-black text-lg tracking-tighter uppercase leading-none">The Renewed Hope</h1>
+                    <p class="text-[10px] font-bold text-rhgnBlue uppercase tracking-normal leading-none">Grassroot Network</p>
+                </div>
+            </div>
+
+            <div class="relative" x-data="{ open: false }">
+                <button @click="open = !open" class="bg-rhgnBlue text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 hover:bg-rhgnGreen transition uppercase text-xs">
+                    <span x-text="menuItems.find(m => m.id === currentPage)?.title || 'MENU'"></span> <i class="fa-solid fa-bars-staggered"></i>
+                </button>
+                <div x-show="open" @click.outside="open = false" x-cloak class="absolute right-0 mt-4 w-72 bg-white rounded-2xl shadow-2xl border py-4 z-50 overflow-hidden">
+                    <template x-for="page in menuItems" :key="page.id">
+                        <button @click="handleNav(page.id); open = false;" class="w-full text-left px-6 py-3 hover:bg-slate-50 flex items-center space-x-4 transition border-b border-slate-50 last:border-0">
+                            <i :class="page.icon + ' text-rhgnRed w-5 text-center'"></i>
+                            <span class="font-bold text-xs text-slate-700 uppercase" x-text="page.title"></span>
+                        </button>
+                    </template>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 🏠 HOME PAGE -->
+    <main x-show="currentPage === 'home'" class="page-enter pt-20">
+        <header class="py-24 px-6 text-center bg-white border-b relative">
+            <div class="w-32 h-32 mx-auto mb-8 logo-frame border-rhgnBlue/20 shadow-xl p-0.5 bg-white animate-bubble">
+                <img x-show="siteLogo" :src="siteLogo" crossorigin="anonymous" class="w-full h-full object-contain">
+            </div>
+            <h1 class="text-4xl md:text-6xl lg:text-7xl font-black text-rhgnBlue mb-6 leading-[1.1] uppercase tracking-tighter italic">THE RENEWED HOPE <br> <span class="text-rhgnGreen text-3xl md:text-5xl block mt-2">GRASSROOT NETWORK.</span></h1>
+            
+            <div class="flex justify-center items-center gap-6 mb-10">
+                <div class="text-center"><p class="text-5xl font-black text-rhgnRed tracking-tighter" x-text="memberCount.toLocaleString()"></p><p class="text-[10px] font-bold uppercase text-slate-400">Validated Members</p></div>
+                <div class="w-px h-12 bg-slate-200"></div>
+                <div class="text-center"><p class="text-5xl font-black text-rhgnGreen tracking-tighter">774</p><p class="text-[10px] font-bold uppercase text-slate-400">LGA Units Synchronized</p></div>
+            </div>
+            <div class="flex flex-wrap justify-center gap-4">
+                <button @click="handleNav('membership')" class="bg-rhgnBlue text-white px-12 py-5 rounded-2xl font-black shadow-2xl hover:scale-105 transition uppercase tracking-widest">Registration Portal</button>
+                <button @click="handleNav('votersHub')" class="bg-rhgnGreen text-white px-12 py-5 rounded-2xl font-black shadow-2xl hover:scale-105 transition uppercase tracking-widest">Voters Hub</button>
+            </div>
+        </header>
+
+        <!-- Executive Profile & Strategic Framework -->
+        <section class="max-w-7xl mx-auto px-6 py-20 space-y-20">
+            <div class="grid md:grid-cols-2 gap-16 items-start">
+                <div class="p-10 bg-white shadow-2xl rounded-[2.5rem] border-l-[10px] border-rhgnBlue animate-bubble">
+                    <h4 class="font-black text-rhgnBlue text-xl uppercase mb-6 underline decoration-rhgnRed decoration-2 underline-offset-8 italic">Executive Profile & Framework</h4>
+                    <p class="text-slate-600 font-medium italic mb-6 leading-relaxed text-sm">
+                        The Renewed Hope Grassroot Network (TRHGN) is a Nationwide Citizens’ Platform dedicated to building strong Community Structures that will sustain the developmental strides of the current Administration. Through Strategic Sensitization, Empowerment Programs, and Community-based Advocacy, The Network seeks to ensure that The Renewed Hope vision is deeply rooted in every Community, Ward, Village, and Local Government Area across the Nation.
+                    </p>
+                    <p class="text-slate-700 font-bold italic border-t pt-4 text-xs uppercase tracking-wider text-rhgnBlue">Together, we stand for continuity of Leadership, consolidation of Progress, and a Stronger, more Prosperous Nigeria.</p>
+                </div>
+                
+                <div class="space-y-8 animate-swipe">
+                    <div class="bg-rhgnDarkBlue text-white p-8 rounded-[2rem] shadow-xl border-r-8 border-rhgnGold">
+                        <h5 class="text-rhgnGold font-black uppercase text-[10px] mb-3 italic tracking-widest">Vision Statement</h5>
+                        <p class="text-base italic text-slate-200 leading-snug">To become the most Practical influential Grassroot political Mobilization Network in Nigeria, ensuring sustained public support and democratic consolidation under the Renewed Hope leadership.</p>
+                    </div>
+                    <div class="bg-white p-8 rounded-[2rem] shadow-xl border-r-8 border-rhgnGreen">
+                        <h5 class="text-rhgnGreen font-black uppercase text-[10px] mb-3 italic tracking-widest">Mission Statement</h5>
+                        <ul class="text-[11px] font-bold italic text-slate-500 list-disc pl-4 uppercase space-y-2">
+                            <li>Amplifies the Achievements of the Tinubu administration</li>
+                            <li>Mobilizes citizens across all wards, LGAs, and states</li>
+                            <li>Influences public opinion through strategic engagement</li>
+                            <li>Ensures electoral dominance through Grassroot penetration</li>
+                            <li>Increases Voters turnout through sensitization and education</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Objectives Grid -->
+            <div class="grid md:grid-cols-2 gap-12">
+                <div class="bg-white p-10 rounded-[3rem] border-t-8 border-rhgnRed shadow-xl">
+                    <h4 class="font-black text-rhgnBlue text-lg uppercase mb-6 italic underline decoration-rhgnRed">1. Organization Profile</h4>
+                    <div class="space-y-4 text-[13px] font-medium italic text-slate-700">
+                        <p><b class="text-rhgnRed uppercase text-[9px] block mb-1 text-xs">Nature:</b> National Sociopolitical Mobilization and Pressure Organization.</p>
+                        <p><b class="text-rhgnRed uppercase text-[9px] block mb-1 text-xs">Ideology:</b> Support of the Renewed Hope Agenda (Jobs, Infrastructure, Security, Digital Economy).</p>
+                        <p><b class="text-rhgnRed uppercase text-[9px] block mb-1 text-xs">Core Purpose:</b> Mobilize support toward securing the re-election of President Bola Ahmed Tinubu in 2027.</p>
+                    </div>
+                </div>
+                <div class="bg-[#001a33] p-10 rounded-[3rem] shadow-2xl text-white border-r-8 border-rhgnGreen animate-bubble">
+                    <h4 class="font-black text-rhgnGreen text-lg uppercase mb-6 italic underline">4. Core Objectives</h4>
+                    <div class="grid gap-4 text-[10px] font-bold italic uppercase tracking-wider">
+                        <div class="bg-white/5 p-3 rounded-xl border-l-4 border-rhgnGreen">Establish presence in all 774 LGAs and wards</div>
+                        <div class="bg-white/5 p-3 rounded-xl border-l-4 border-rhgnGreen">Shape political narratives at grassroots and digital levels</div>
+                        <div class="bg-white/5 p-3 rounded-xl border-l-4 border-rhgnGreen">Strengthen support among youths and professionals</div>
+                        <div class="bg-white/5 p-3 rounded-xl border-l-4 border-rhgnGreen">Build election-ready structures for 2027</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Home Page Contact Hub -->
+        <section class="py-20 bg-slate-100 border-t">
+            <div class="max-w-7xl mx-auto px-6 text-center">
+                <h2 class="text-3xl font-black text-rhgnBlue uppercase italic mb-12">Network Support Hub</h2>
+                <div class="grid md:grid-cols-3 gap-8">
+                    <div class="bg-white p-10 rounded-3xl shadow-xl border-b-4 border-rhgnGreen hover:scale-105 transition">
+                        <i class="fa-solid fa-location-dot text-rhgnGreen text-3xl mb-4"></i>
+                        <h5 class="font-black uppercase text-xs mb-2">National HQ</h5>
+                        <p class="text-[10px] font-bold italic text-slate-500 uppercase leading-relaxed">Hotel Presidential Aba Road, PH, Rivers State.</p>
+                    </div>
+                    <div class="bg-white p-10 rounded-3xl shadow-xl border-b-4 border-rhgnRed hover:scale-105 transition">
+                        <i class="fa-solid fa-phone-volume text-rhgnRed text-3xl mb-4"></i>
+                        <h5 class="font-black uppercase text-xs mb-2">Support Hotline</h5>
+                        <p class="text-sm font-black italic text-slate-500">09050667891</p>
+                    </div>
+                    <div class="bg-white p-10 rounded-3xl shadow-xl border-b-4 border-rhgnBlue hover:scale-105 transition">
+                        <i class="fa-solid fa-envelope-open-text text-rhgnBlue text-3xl mb-4"></i>
+                        <h5 class="font-black uppercase text-xs mb-2">Email Access</h5>
+                        <p class="text-[11px] font-bold italic text-slate-500 uppercase leading-none">therenewedhopegrassroot@gmail.com</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Home Page Media Updates Section -->
+        <section class="py-20 bg-white border-t">
+            <div class="max-w-7xl mx-auto px-6">
+                <div class="flex justify-between items-end mb-10">
+                    <div>
+                        <h2 class="text-3xl font-black text-rhgnBlue uppercase italic leading-none">Network Broadcasts</h2>
+                        <p class="text-[10px] font-black text-rhgnRed uppercase mt-2 tracking-widest">Global Permanent Feed</p>
+                    </div>
+                    <button @click="handleNav('news')" class="text-xs font-black uppercase text-rhgnBlue hover:text-rhgnRed transition italic">View Media Center <i class="fa-solid fa-arrow-right ml-2"></i></button>
+                </div>
+                
+                <div class="snap-slider no-scrollbar">
+                    <template x-for="item in news.slice(0, 8)" :key="item.id">
+                        <div class="snap-card bg-white rounded-[2.5rem] overflow-hidden border shadow-sm hover:shadow-2xl transition-all" @click="openMedia(item)">
+                            <div class="w-full h-56 bg-slate-900 relative overflow-hidden">
+                                <template x-if="item.type === 'video'"><div class="absolute inset-0 flex items-center justify-center bg-black"><i class="fa-solid fa-circle-play text-white text-5xl"></i></div></template>
+                                <template x-if="item.type !== 'video'"><img :src="item.image" class="w-full h-full object-cover" onerror="this.src='https://via.placeholder.com/400x300?text=TRHGN+Media'"></template>
+                                <template x-if="item.youtubeUrl"><div class="absolute inset-0 bg-black/40 flex items-center justify-center"><i class="fa-brands fa-youtube text-red-600 text-5xl"></i></div></template>
+                            </div>
+                            <div class="p-6">
+                                <h4 class="font-black text-rhgnBlue uppercase text-sm italic line-clamp-2" x-text="item.title"></h4>
+                            </div>
+                        </div>
+                    </template>
+                    <div x-show="news.length === 0" class="w-full text-center py-20 text-slate-300 font-black uppercase italic text-xs">No media feeds synchronized yet.</div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 🗳️ VOTERS HUB -->
+    <section x-show="currentPage === 'votersHub'" class="page-enter pt-32 pb-20 max-w-5xl mx-auto px-6" x-cloak>
+        <div class="bg-white rounded-[4rem] shadow-2xl border-t-8 border-rhgnGreen p-10 md:p-14 text-center">
+            <h2 class="text-4xl font-black text-rhgnBlue italic uppercase mb-10 underline decoration-rhgnRed underline-offset-8">Voters Hub</h2>
+            <div class="p-8 bg-slate-50 rounded-3xl border-2 border-dashed border-slate-200 text-left">
+                <p class="text-lg font-bold text-slate-700 italic mb-6 text-center uppercase">Locate Your Polling Unit via INEC</p>
+                <div class="grid gap-4 text-sm font-bold uppercase italic text-slate-500">
+                    <p>1. Visit the official portal: <a href="https://cvr.inecnigeria.org" target="_blank" class="text-rhgnBlue underline font-black">inecnigeria.org</a></p>
+                    <p>2. Enter your full name and state as it appears on your PVC.</p>
+                </div>
+                <div class="mt-8 text-center"><a href="https://cvr.inecnigeria.org" target="_blank" class="bg-rhgnBlue text-white px-10 py-5 rounded-2xl font-black uppercase shadow-2xl inline-block hover:bg-rhgnGreen transition">Visit INEC Portal</a></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 💳 REGISTRATION PORTAL (GOOGLE FORM MAPPING) -->
+    <section x-show="currentPage === 'membership'" class="page-enter pt-32 pb-20 max-w-6xl mx-auto px-6" x-cloak>
+        <div class="bg-white rounded-[4rem] shadow-2xl border-t-8 border-rhgnBlue p-10 md:p-14">
+            <div x-show="!formSubmitted">
+                <h2 class="text-4xl font-black text-rhgnBlue mb-4 italic uppercase text-center tracking-tighter underline decoration-rhgnRed decoration-4 underline-offset-8">Registration Portal</h2>
+                <p class="text-center text-[10px] font-bold text-slate-400 mb-10 uppercase italic">Official TRHGN Membership Enrollment</p>
+                
+                <form @submit.prevent="submitMembership" class="grid md:grid-cols-2 gap-8 mt-10">
+                    <div class="space-y-4">
+                        <label class="text-[9px] font-black text-rhgnBlue uppercase tracking-widest">Personal Identification</label>
+                        <input type="text" x-model="formData.name" placeholder="Full Name (Surname First)" class="w-full p-4 bg-slate-50 border rounded-xl font-bold focus:border-rhgnBlue outline-none" required>
+                        <input type="tel" x-model="formData.phone" placeholder="Phone Number" class="w-full p-4 bg-slate-50 border rounded-xl font-bold focus:border-rhgnBlue outline-none" required>
+                        <input type="email" x-model="formData.email" placeholder="Email Address" class="w-full p-4 bg-slate-50 border rounded-xl font-bold focus:border-rhgnBlue outline-none" required>
+                        <input type="date" x-model="formData.dob" class="w-full p-4 bg-slate-50 border rounded-xl font-bold outline-none" required>
+                        <textarea x-model="formData.residentialAddress" placeholder="Residential Address" rows="3" class="w-full p-4 bg-slate-50 border rounded-xl font-bold outline-none" required></textarea>
+                    </div>
+
+                    <div class="space-y-4">
+                        <label class="text-[9px] font-black text-rhgnBlue uppercase tracking-widest">Geopolitical Data</label>
+                        <select x-model="formData.stateOrigin" class="w-full p-4 bg-slate-50 border rounded-xl font-bold outline-none" required>
+                            <option value="">State of Origin</option>
+                            <template x-for="state in states" :key="state"><option :value="state" x-text="state"></option></template>
+                        </select>
+                        <select x-model="formData.stateResidence" class="w-full p-4 bg-slate-50 border rounded-xl font-bold outline-none" required>
+                            <option value="">State of Residence</option>
+                            <template x-for="state in states" :key="state"><option :value="state" x-text="state"></option></template>
+                        </select>
+                        <input type="text" x-model="formData.lga" placeholder="LGA" class="w-full p-4 bg-slate-50 border rounded-xl font-bold uppercase focus:border-rhgnBlue outline-none" required>
+                        <input type="text" x-model="formData.ward" placeholder="Ward" class="w-full p-4 bg-slate-50 border rounded-xl font-bold uppercase focus:border-rhgnBlue outline-none" required>
+                        <input type="text" x-model="formData.pollingUnit" placeholder="Polling Unit" class="w-full p-4 bg-slate-50 border rounded-xl font-bold uppercase focus:border-rhgnBlue outline-none" required>
+                        
+                        <div class="p-4 bg-slate-50 border-2 border-dashed border-slate-300 rounded-xl">
+                            <label class="text-[9px] font-black text-slate-400 block mb-2 uppercase">Upload Member Photo</label>
+                            <input type="file" @change="handleFileUpload" class="w-full text-xs" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="md:col-span-2 bg-rhgnBlue text-white py-6 rounded-2xl font-black text-xl uppercase shadow-2xl hover:bg-rhgnGreen transition flex items-center justify-center gap-4" :disabled="loading">
+                        <span x-show="!loading">Generate Official ID</span>
+                        <i x-show="loading" class="fa-solid fa-circle-notch animate-spin"></i>
+                    </button>
+                </form>
+            </div>
+
+            <!-- ID Generated View -->
+            <div x-show="formSubmitted" class="flex flex-col items-center py-10 page-enter">
+                <div class="flex flex-col md:flex-row gap-8 items-start justify-center">
+                    <!-- FRONT CARD -->
+                    <div id="cardFront" class="w-[450px] h-[280px] rounded-2xl shadow-2xl card-front border p-6 relative overflow-hidden bg-white">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/4/4e/Outline_of_Nigeria.svg" class="nigeria-map-watermark">
+                        <div class="relative z-10 h-full flex flex-col justify-between">
+                            <div class="flex justify-between">
+                                <div class="flex gap-4">
+                                    <div class="w-24 h-24 rounded-2xl border-4 border-white overflow-hidden bg-slate-100 shadow-md">
+                                        <img :src="photoPreview" class="w-full h-full object-cover">
+                                    </div>
+                                    <div>
+                                        <h3 class="text-rhgnBlue font-black text-lg uppercase leading-none">The Renewed Hope</h3>
+                                        <p class="text-[8px] font-bold text-rhgnGreen uppercase tracking-widest">Grassroot Network</p>
+                                        <div class="mt-4">
+                                            <p class="text-[6px] font-black text-slate-400 uppercase">Member Name</p>
+                                            <p class="text-sm font-black text-slate-800 uppercase leading-none" x-text="formData.name"></p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="w-14 h-14 logo-frame border-rhgnBlue p-0.5"><img x-show="siteLogo" :src="siteLogo" crossorigin="anonymous" class="w-full h-full object-contain"></div>
+                            </div>
+                            <div class="flex justify-between items-end">
+                                <div class="grid grid-cols-2 gap-2 pl-[112px] pb-4">
+                                    <div><p class="text-[6px] font-black text-slate-400 uppercase">Location</p><p class="text-[9px] font-black text-slate-800 uppercase" x-text="formData.stateResidence + ' / ' + formData.lga"></p></div>
+                                    <div><p class="text-[6px] font-black text-slate-400 uppercase">Network ID</p><p class="text-[10px] font-black text-rhgnRed uppercase" x-text="memberId"></p></div>
+                                </div>
+                                <img :src="qrCodeUrl" crossorigin="anonymous" class="w-16 h-16 bg-white p-1 rounded-lg border shadow-sm">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- BACK CARD -->
+                    <div id="cardBack" class="w-[450px] h-[280px] rounded-2xl shadow-2xl card-back border p-10 text-white flex flex-col justify-between bg-[#008751]">
+                        <div class="text-center">
+                            <h4 class="text-lg font-black uppercase leading-tight italic">Renewed Hope Grassroot Network</h4>
+                            <p class="text-[10px] font-bold tracking-[0.2em] text-rhgnGold uppercase border-b border-white/20 pb-2 mb-4">Membership Card</p>
+                        </div>
+                        <div class="space-y-4 text-left">
+                            <div><p class="text-[10px] font-black text-rhgnGold uppercase italic">Certified Member</p><p class="text-[9px] opacity-90 italic">- Upholds constitution, values, and objectives</p></div>
+                            <div><p class="text-[10px] font-black text-rhgnGold uppercase italic">Duties</p><ul class="text-[8px] list-disc pl-4 opacity-90 uppercase font-bold"><li>Promote unity & discipline</li><li>Uphold democratic values & civic responsibility</li></ul></div>
+                        </div>
+                        <div class="mt-4 pt-4 border-t border-white/20 text-center">
+                            <p class="text-[8px] font-black uppercase mb-1">National Headquarters</p>
+                            <p class="text-[8px] font-medium opacity-80 uppercase leading-none">Hotel Presidential, PH, Rivers State, Nigeria</p>
+                            <p class="text-[10px] font-black mt-2 text-rhgnGold tracking-widest leading-none">Phone: 09050667891</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap gap-4 mt-12 justify-center">
+                    <button @click="formSubmitted = false" class="bg-slate-200 text-slate-700 px-8 py-4 rounded-full font-black uppercase text-xs">New Registration</button>
+                    <button @click="downloadFront" class="bg-rhgnBlue text-white px-8 py-4 rounded-full font-black uppercase shadow-xl hover:scale-105 transition flex items-center gap-2"><i class="fa-solid fa-id-badge"></i> Download Front</button>
+                    <button @click="downloadBack" class="bg-rhgnGreen text-white px-8 py-4 rounded-full font-black uppercase shadow-xl hover:scale-105 transition flex items-center gap-2"><i class="fa-solid fa-shield-halved"></i> Download Back</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 📰 MEDIA CENTER -->
+    <section x-show="currentPage === 'news'" class="page-enter pt-32 pb-20 max-w-7xl mx-auto px-6" x-cloak>
+        <h2 class="text-4xl font-black text-rhgnBlue uppercase italic mb-10 border-l-8 border-rhgnRed pl-4">Media Center</h2>
+        <div class="grid md:grid-cols-3 gap-8">
+            <template x-for="item in news" :key="item.id">
+                <div class="bg-white rounded-3xl overflow-hidden shadow-xl border cursor-pointer hover:scale-[1.02] transition" @click="openMedia(item)">
+                    <div class="h-64 bg-slate-900 relative">
+                        <template x-if="item.type === 'video'"><div class="absolute inset-0 flex items-center justify-center bg-black"><i class="fa-solid fa-circle-play text-white text-5xl opacity-80"></i></div></template>
+                        <template x-if="item.type !== 'video'"><img :src="item.image" class="w-full h-full object-cover" onerror="this.src='https://via.placeholder.com/400x300?text=TRHGN+Media'"></template>
+                        <template x-if="item.youtubeUrl"><div class="absolute inset-0 bg-black/40 flex items-center justify-center"><i class="fa-brands fa-youtube text-red-600 text-5xl"></i></div></template>
+                    </div>
+                    <div class="p-6"><h4 class="font-black text-xl text-rhgnBlue uppercase italic" x-text="item.title"></h4></div>
+                </div>
+            </template>
+        </div>
+    </section>
+
+    <!-- 👥 COUNCIL GALLERY -->
+    <section x-show="currentPage === 'executives'" class="page-enter pt-32 pb-20 max-w-7xl mx-auto px-6" x-cloak>
+        <h2 class="text-4xl font-black text-rhgnBlue uppercase italic mb-10 border-l-8 border-rhgnGreen pl-4">Council Gallery</h2>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-8">
+            <template x-for="item in executives" :key="item.id">
+                <div class="bg-white p-8 rounded-[3rem] shadow-xl border text-center cursor-pointer hover:border-rhgnGreen transition" @click="openMedia(item)">
+                    <div class="w-40 h-40 mx-auto rounded-full overflow-hidden border-4 border-rhgnGreen mb-6"><img :src="item.image" class="w-full h-full object-cover"></div>
+                    <h4 class="font-black text-rhgnBlue uppercase text-md italic" x-text="item.title"></h4>
+                </div>
+            </template>
+        </div>
+    </section>
+
+    <!-- 📸 MEDIA ALBUM -->
+    <section x-show="currentPage === 'photos'" class="page-enter pt-32 pb-20 max-w-7xl mx-auto px-6" x-cloak>
+        <h2 class="text-4xl font-black text-rhgnBlue uppercase italic mb-10 border-l-8 border-rhgnBlue pl-4">Network Album</h2>
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            <template x-for="item in photos" :key="item.id">
+                <div class="aspect-square bg-slate-200 rounded-2xl overflow-hidden cursor-pointer group relative" @click="openMedia(item)">
+                    <img :src="item.image" class="w-full h-full object-cover group-hover:scale-110 transition duration-500">
+                </div>
+            </template>
+        </div>
+    </section>
+
+    <!-- 🔐 ADMIN PANEL -->
+    <section x-show="currentPage === 'admin'" class="page-enter pt-32 pb-20 max-w-7xl mx-auto px-6" x-cloak>
+        <div class="bg-slate-900 text-white rounded-[4rem] shadow-2xl border-t-8 border-rhgnGreen overflow-hidden">
+            <div class="bg-white/5 p-8 border-b border-white/10 flex flex-wrap justify-between items-center gap-4">
+                <div><h2 class="text-3xl font-black italic text-rhgnGreen uppercase leading-none tracking-tighter">Network Master Panel</h2><p class="text-[8px] text-slate-500 font-bold uppercase mt-2 tracking-widest">Permanent Cloud Storage Engine</p></div>
+                <div class="flex gap-4">
+                    <div class="flex items-center gap-3 bg-white/5 p-2 rounded-xl border border-white/10">
+                        <span class="text-[10px] font-black text-rhgnGold uppercase italic">Global Logo Sync:</span>
+                        <input type="file" @change="uploadSiteLogo($event)" class="text-[9px] w-32">
+                        <i x-show="isLogoSyncing" class="fa-solid fa-spinner animate-spin text-rhgnGreen"></i>
+                    </div>
+                    <button @click="masterDelete()" class="bg-rhgnRed text-white px-6 py-4 rounded-xl text-xs font-black uppercase shadow-lg">Master Wipe</button>
+                </div>
+            </div>
+
+            <div class="grid lg:grid-cols-12">
+                <div class="lg:col-span-5 p-10 border-r border-white/10 bg-slate-800/30">
+                    <h3 class="text-xl font-black text-rhgnGreen uppercase mb-8 italic flex items-center gap-3"><i class="fa-solid fa-pen-nib"></i> Permanent Publisher</h3>
+                    <div class="space-y-6">
+                        <div class="space-y-1"><label class="text-[9px] font-black text-slate-500 uppercase">Headline / Title</label><input type="text" x-model="adminItem.title" class="w-full p-5 bg-slate-900 border border-white/5 rounded-2xl text-white font-bold outline-none focus:border-rhgnBlue"></div>
+                        <div class="space-y-1"><label class="text-[9px] font-black text-slate-500 uppercase">Content Body</label><textarea x-model="adminItem.content" rows="6" class="w-full p-5 bg-slate-900 border border-white/5 rounded-2xl text-white outline-none focus:border-rhgnBlue"></textarea></div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="space-y-1"><label class="text-[9px] font-black text-slate-500 uppercase">Target Page</label><select x-model="adminItem.target" class="w-full p-4 bg-slate-900 border border-white/5 rounded-xl text-xs text-white font-bold"><option value="news">Media Center</option><option value="executives">Council Gallery</option><option value="photos">Media Album</option></select></div>
+                            <div class="space-y-1"><label class="text-[9px] font-black text-slate-500 uppercase">Format</label><select x-model="adminItem.type" class="w-full p-4 bg-slate-900 border border-white/5 rounded-xl text-xs text-white font-bold"><option value="image">Image/Album</option><option value="video">Video/Clip</option><option value="doc">PDF Document</option></select></div>
+                        </div>
+                        <div class="space-y-1"><label class="text-[9px] font-black text-slate-500 uppercase">YouTube Link (Optional)</label><input type="text" x-model="adminItem.youtubeUrl" placeholder="https://youtube.com/..." class="w-full p-4 bg-slate-900 border border-rhgnBlue/30 rounded-xl text-xs text-white"></div>
+                        
+                        <div class="p-8 border-2 border-dashed border-white/10 rounded-3xl text-center bg-slate-900/50 relative overflow-hidden">
+                            <i class="fa-solid fa-cloud-arrow-up text-3xl text-rhgnGreen mb-2"></i>
+                            <p class="text-[9px] uppercase font-black text-slate-400">Media Uplink Hub</p>
+                            <input type="file" @change="handleAdminCloudUpload($event)" class="text-xs text-slate-500 mx-auto block mt-4">
+                            <div x-show="isSyncing" class="mt-6 space-y-2">
+                                <div class="w-full bg-white/5 h-2 rounded-full overflow-hidden"><div class="progress-bar" :style="'width: ' + uploadProgress + '%'"></div></div>
+                                <span class="text-[10px] text-rhgnGreen font-black uppercase" x-text="'Synchronizing... ' + uploadProgress + '%'"></span>
+                            </div>
+                        </div>
+                        <button @click="saveContent()" class="w-full bg-rhgnGreen text-white py-6 rounded-2xl font-black uppercase shadow-2xl hover:scale-[1.02] transition" x-text="adminItem.id ? 'Save Permanent Change' : 'Publish Globally'"></button>
+                        <button x-show="adminItem.id" @click="resetAdminForm()" class="w-full text-rhgnRed font-black uppercase text-[10px] mt-2 underline">Discard Edit</button>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-7 p-10 bg-black/20">
+                    <h3 class="text-xl font-black text-rhgnGold uppercase mb-8 italic flex items-center gap-3"><i class="fa-solid fa-table-list"></i> Platform Inventory</h3>
+                    <div class="h-[800px] overflow-y-auto no-scrollbar space-y-4">
+                        <template x-for="item in [...news, ...executives, ...photos]" :key="item.id">
+                            <div class="flex items-center justify-between p-5 bg-white/5 rounded-2xl border border-white/5 group hover:bg-white/10 transition">
+                                <div class="flex items-center gap-6">
+                                    <div class="w-16 h-16 rounded-xl overflow-hidden bg-slate-900 border border-white/10">
+                                        <template x-if="item.type === 'doc'"><div class="w-full h-full flex items-center justify-center text-rhgnRed bg-white/5"><i class="fa-solid fa-file-pdf text-2xl"></i></div></template>
+                                        <template x-if="item.type !== 'doc'"><img :src="item.image" class="w-full h-full object-cover" onerror="this.src='https://via.placeholder.com/50'"></template>
+                                    </div>
+                                    <div class="space-y-1"><p class="text-xs font-black uppercase text-white truncate max-w-[200px]" x-text="item.title"></p>
+                                    <div class="flex gap-2"><span class="text-[8px] font-black bg-rhgnGreen/20 text-rhgnGreen px-2 py-0.5 rounded uppercase" x-text="item.target"></span><span class="text-[8px] font-black bg-white/5 text-slate-500 px-2 py-0.5 rounded uppercase" x-text="item.type"></span></div></div>
+                                </div>
+                                <div class="flex gap-3">
+                                    <button @click="editItem(item)" class="w-12 h-12 bg-rhgnBlue/20 text-rhgnBlue rounded-xl flex items-center justify-center hover:bg-rhgnBlue hover:text-white transition"><i class="fa-solid fa-pen-to-square"></i></button>
+                                    <button @click="deleteItem(item.id, item.target)" class="w-12 h-12 bg-rhgnRed/10 text-rhgnRed rounded-xl flex items-center justify-center hover:bg-rhgnRed hover:text-white transition"><i class="fa-solid fa-trash-can"></i></button>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 📞 CONTACT US PAGE -->
+    <section x-show="currentPage === 'contact'" class="page-enter pt-32 pb-20 max-w-6xl mx-auto px-6" x-cloak>
+        <div class="bg-white rounded-[4rem] shadow-2xl overflow-hidden border border-slate-200">
+            <div class="grid md:grid-cols-5">
+                <div class="md:col-span-2 bg-rhgnDarkBlue p-12 text-white flex flex-col justify-between">
+                    <h2 class="text-4xl font-black uppercase italic mb-8 border-l-4 border-rhgnGold pl-4 leading-tight">Get In <br> Touch.</h2>
+                    <div class="space-y-10">
+                        <div class="flex items-start gap-6"><div class="w-12 h-12 bg-white/5 rounded-2xl flex items-center justify-center shrink-0 border border-white/10 shadow-inner"><i class="fa-solid fa-map-location-dot text-rhgnGold text-xl"></i></div><div><p class="text-[10px] font-black uppercase text-slate-500 mb-1 tracking-widest">Office Address</p><p class="text-sm italic font-medium leading-relaxed">Hotel Presidential Aba Road, PH, Nigeria.</p></div></div>
+                        <div class="flex items-start gap-6"><div class="w-12 h-12 bg-white/5 rounded-2xl flex items-center justify-center shrink-0 border border-white/10 shadow-inner"><i class="fa-solid fa-phone-volume text-rhgnGreen text-xl"></i></div><div><p class="text-[10px] font-black uppercase text-slate-500 mb-1 tracking-widest">Hotline</p><p class="text-lg font-black tracking-widest">09050667891</p></div></div>
+                        <div class="flex items-start gap-6"><div class="w-12 h-12 bg-white/5 rounded-2xl flex items-center justify-center shrink-0 border border-white/10 shadow-inner"><i class="fa-solid fa-envelope-open-text text-rhgnRed text-xl"></i></div><div><p class="text-[10px] font-black uppercase text-slate-500 mb-1 tracking-widest">Email Support</p><p class="text-sm italic font-medium leading-none">therenewedhopegrassroot@gmail.com</p></div></div>
+                    </div>
+                </div>
+                <div class="md:col-span-3 p-12 bg-white">
+                    <h3 class="text-2xl font-black text-rhgnBlue uppercase mb-8 italic">National Inquiry Portal</h3>
+                    <form @submit.prevent="alert('Synchronization Successful.')" class="space-y-6">
+                        <div class="grid md:grid-cols-2 gap-6"><div class="space-y-2"><label class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Full Name</label><input type="text" class="w-full p-4 bg-slate-50 border border-slate-100 rounded-2xl font-bold outline-none transition focus:bg-white" required></div><div class="space-y-2"><label class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Email Address</label><input type="email" class="w-full p-4 bg-slate-50 border border-slate-100 rounded-2xl font-bold outline-none transition focus:bg-white" required></div></div>
+                        <div class="space-y-2"><label class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Message Content</label><textarea rows="6" class="w-full p-4 bg-slate-50 border border-slate-100 rounded-2xl font-bold outline-none transition resize-none focus:bg-white" required></textarea></div>
+                        <button type="submit" class="w-full bg-rhgnBlue text-white py-6 rounded-2xl font-black uppercase text-sm shadow-xl hover:bg-rhgnGreen transition-all duration-300">Synchronize Message</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 🏷️ FOOTER -->
+    <footer class="bg-rhgnDarkBlue text-white border-t-[12px] border-rhgnGreen pt-20 pb-10">
+        <div class="max-w-7xl mx-auto px-6 grid md:grid-cols-4 gap-12 mb-20">
+            <div class="md:col-span-2">
+                <div class="flex items-center gap-4 mb-6"><div class="w-16 h-16 logo-frame border-rhgnGreen/30 p-0.5"><img x-show="siteLogo" :src="siteLogo" crossorigin="anonymous" class="w-full h-full object-contain"></div><h4 class="text-2xl font-black uppercase italic mb-4">The Renewed Hope <br> <span class="text-rhgnGreen text-xs tracking-widest uppercase leading-none">Grassroot Network</span></h4></div>
+                <p class="text-slate-400 text-[10px] font-bold uppercase italic leading-relaxed">Building Nationwide structures to sustain the vision of the current administration.</p>
+                <div class="flex gap-4 mt-8">
+                    <a href="https://whatsapp.com/channel/0029Vb7PgC69xVJePWQQOZ2o" target="_blank" class="w-10 h-10 rounded-full bg-rhgnGreen/20 flex items-center justify-center text-rhgnGreen border border-rhgnGreen/30 hover:bg-rhgnGreen hover:text-white transition"><i class="fa-brands fa-whatsapp text-lg"></i></a>
+                    <a href="https://x.com/Renewedhope1234" target="_blank" class="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white border border-white/10 hover:bg-white hover:text-black transition"><i class="fa-brands fa-x-twitter text-lg"></i></a>
+                </div>
+            </div>
+            <div>
+                <h5 class="font-black text-xs text-rhgnGold uppercase mb-6 italic tracking-widest">Navigation</h5>
+                <ul class="space-y-3 text-[10px] font-black uppercase text-slate-400 italic">
+                    <li class="cursor-pointer hover:text-white transition" @click="handleNav('news')">Media Center</li>
+                    <li class="cursor-pointer hover:text-white transition" @click="handleNav('executives')">Council Gallery</li>
+                    <li class="cursor-pointer hover:text-white transition" @click="handleNav('photos')">Media Album</li>
+                    <li class="cursor-pointer hover:text-white transition" @click="handleNav('membership')">Registration</li>
+                    <li class="cursor-pointer hover:text-white transition" @click="handleNav('contact')">Contact Us</li>
+                </ul>
+            </div>
+            <div>
+                <h5 class="font-black text-xs text-rhgnRed uppercase mb-6 italic tracking-widest">Admin Control</h5>
+                <div x-data="{ code: '' }"><input type="password" x-model="code" @input="if(code === '2027') { handleNav('admin'); code = ''; }" placeholder="Staff Key" class="bg-white/5 border border-white/10 rounded-lg p-3 text-xs w-full text-white outline-none focus:border-rhgnBlue"></div>
+            </div>
+        </div>
+        <div class="text-center border-t border-white/10 pt-10 text-[10px] font-black uppercase text-slate-600 italic">© 2026 TRHGN Portal</div>
+    </footer>
+
+    <!-- Reader Modal (Full Playback & Sensitivity) -->
+    <div x-show="selectedArticle" x-cloak class="fixed inset-0 z-[200] bg-white overflow-y-auto page-enter">
+        <div class="sticky top-0 bg-white/80 backdrop-blur-md border-b px-6 py-4 flex justify-between items-center z-[210]">
+            <p class="font-black text-xs uppercase tracking-tighter italic">TRHGN | Global Broadcast Reader</p>
+            <button @click="selectedArticle = null" class="bg-rhgnRed text-white px-8 py-3 rounded-full font-black uppercase text-[10px] shadow-lg hover:scale-105 transition">Close Reader</button>
+        </div>
+        <template x-if="selectedArticle">
+            <div class="max-w-4xl mx-auto px-6 py-16">
+                <h2 class="text-3xl md:text-5xl font-black text-rhgnBlue uppercase italic mb-10 leading-tight" x-text="selectedArticle.title"></h2>
+                
+                <div class="mb-12">
+                    <template x-if="selectedArticle.type === 'video' && !selectedArticle.youtubeUrl">
+                        <div class="rounded-[3rem] overflow-hidden shadow-2xl bg-black aspect-video border-4 border-slate-100 relative group">
+                            <video id="vPlayer" :src="selectedArticle.image" controls playsinline preload="auto" class="w-full h-full shadow-inner"></video>
+                            <button @click="toggleFullScreen('vPlayer')" class="absolute top-4 right-4 bg-white/20 p-3 rounded-full text-white opacity-0 group-hover:opacity-100 transition"><i class="fa-solid fa-expand"></i></button>
+                        </div>
+                    </template>
+                    <template x-if="selectedArticle.youtubeUrl">
+                        <div class="rounded-[3rem] overflow-hidden shadow-2xl aspect-video bg-black border-4 border-slate-50"><iframe class="w-full h-full" :src="parseYoutube(selectedArticle.youtubeUrl)" frameborder="0" allowfullscreen></iframe></div>
+                    </template>
+                    <template x-if="!selectedArticle.youtubeUrl && selectedArticle.type !== 'video'">
+                        <div class="rounded-[3rem] overflow-hidden shadow-2xl border-4 border-slate-50"><img :src="selectedArticle.image" class="w-full h-auto object-cover max-h-[70vh]"></div>
+                    </template>
+                    <template x-if="selectedArticle.type === 'doc'">
+                        <div class="p-16 bg-slate-50 rounded-[3rem] border-4 border-dashed border-slate-200 text-center shadow-inner">
+                            <i class="fa-solid fa-file-pdf text-7xl text-rhgnRed mb-6"></i>
+                            <p class="font-black uppercase text-sm mb-6 tracking-widest text-slate-500 italic">Network Document</p>
+                            <a :href="selectedArticle.image" target="_blank" class="bg-rhgnBlue text-white px-10 py-4 rounded-2xl font-black uppercase text-sm shadow-xl hover:bg-rhgnGreen transition flex items-center justify-center gap-3 w-fit mx-auto"><i class="fa-solid fa-download"></i> View PDF</a>
+                        </div>
+                    </template>
+                </div>
+
+                <div class="prose prose-xl text-slate-700 italic whitespace-pre-wrap leading-relaxed mb-12 border-l-4 border-rhgnBlue pl-8" x-html="renderContent(selectedArticle.content)"></div>
+                <div class="border-t pt-10 flex flex-wrap gap-4">
+                    <a :href="'https://wa.me/?text=TRHGN INSIGHT: ' + selectedArticle.title + ' %0A ' + window.location.href" target="_blank" class="bg-[#25D366] text-white px-8 py-4 rounded-2xl font-black uppercase text-xs inline-flex items-center gap-3 shadow-xl hover:scale-105 transition"><i class="fa-brands fa-whatsapp text-xl"></i> WhatsApp</a>
+                    <a :href="'https://twitter.com/intent/tweet?text=' + selectedArticle.title" target="_blank" class="bg-black text-white px-8 py-4 rounded-2xl font-black uppercase text-xs inline-flex items-center gap-3 shadow-xl hover:scale-105 transition"><i class="fa-brands fa-x-twitter text-xl"></i> Share X</a>
+                </div>
+            </div>
+        </template>
+    </div>
+
+    <script>
+        // FIREBASE PROJECT CONFIGURATION
+        const firebaseConfig = {
+            apiKey: "AIzaSyA058bHQy4zj5aKKcvuY6uU3j0N5X5w7u4",
+            authDomain: "trhgn-19589.firebaseapp.com",
+            projectId: "trhgn-19589",
+            storageBucket: "trhgn-19589.appspot.com",
+            messagingSenderId: "775954115147",
+            appId: "1:775954115147:web:98f1688f0a6d0c6448377e"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        function siteController() {
+            return {
+                currentPage: 'home', siteLogo: null, isLogoSyncing: false, selectedArticle: null, isSyncing: false, uploadProgress: 0,
+                news: [], executives: [], photos: [], memberCount: 0, loading: false,
+                formData: { name: '', phone: '', email: '', residentialAddress: '', stateOrigin: '', stateResidence: '', lga: '', ward: '', pollingUnit: '', dob: '' },
+                formSubmitted: false, memberId: '', photoPreview: '', qrCodeUrl: '',
+                adminItem: { id: null, title: '', content: '', image: '', target: 'news', type: 'image', youtubeUrl: '' },
+                states: ["Abia","Adamawa","Akwa Ibom","Anambra","Bauchi","Bayelsa","Benue","Borno","Cross River","Delta","Ebonyi","Edo","Ekiti","Enugu","FCT","Gombe","Imo","Jigawa","Kaduna","Kano","Katsina","Kebbi","Kogi","Kwara","Lagos","Nasarawa","Niger","Ogun","Ondo","Osun","Oyo","Plateau","Rivers","Sokoto","Taraba","Yobe","Zamfara"],
+                
+                async initData() {
+                    // LISTEN PERMANENTLY TO GOOGLE CLOUD FOR RESOURCES
+                    db.collection("news").orderBy("createdAt", "desc").onSnapshot(snap => this.news = snap.docs.map(doc => ({id: doc.id, ...doc.data()})));
+                    db.collection("executives").onSnapshot(snap => this.executives = snap.docs.map(doc => ({id: doc.id, ...doc.data()})));
+                    db.collection("photos").onSnapshot(snap => this.photos = snap.docs.map(doc => ({id: doc.id, ...doc.data()})));
+                    
+                    // FETCH PERMANENT GLOBAL LOGO
+                    db.collection("settings").doc("site_config").onSnapshot(doc => {
+                        if (doc.exists) this.siteLogo = doc.data().logo_url;
+                    });
+
+                    this.memberCount = parseInt(localStorage.getItem('reg_total')) || 1572;
+                },
+
+                async uploadSiteLogo(e) {
+                    const file = e.target.files[0];
+                    if (!file) return;
+                    this.isLogoSyncing = true;
+                    const fd = new FormData();
+                    fd.append('file', file);
+                    fd.append('upload_preset', 'trhgn_preset');
+
+                    try {
+                        const res = await fetch(`https://api.cloudinary.com/v1_1/dadoarbuw/upload`, { method: 'POST', body: fd });
+                        const data = await res.json();
+                        if(data.secure_url) {
+                            await db.collection("settings").doc("site_config").set({ logo_url: data.secure_url }, { merge: true });
+                            alert("Logo Imprinted Globally.");
+                        }
+                    } catch (err) { alert("Cloud Fail."); }
+                    finally { this.isLogoSyncing = false; }
+                },
+
+                handleNav(id) { this.currentPage = id; window.scrollTo({top: 0, behavior: 'smooth'}); },
+
+                async submitMembership() {
+                    this.loading = true;
+                    const formURL = "https://docs.google.com/forms/d/e/1FAIpQLScJsl4mpRm4-B0Qj6taYI5QUR2s2twsoTqAi6SAvWG92SeDHg/formResponse";
+                    const params = new URLSearchParams();
+                    params.append('entry.469562135', this.formData.name);
+                    params.append('entry.220840356', this.formData.phone);
+                    params.append('entry.1126110955', this.formData.email);
+                    params.append('entry.1917876800', this.formData.residentialAddress);
+                    params.append('entry.1480492469', this.formData.stateOrigin);
+                    params.append('entry.3905992', this.formData.stateResidence);
+                    params.append('entry.1419224706', this.formData.ward);
+                    params.append('entry.1238456085', this.formData.pollingUnit);
+                    params.append('entry.1611439417', this.formData.lga);
+                    params.append('entry.299011034', this.formData.dob);
+
+                    try {
+                        await fetch(formURL, { method: "POST", mode: "no-cors", body: params.toString() });
+                        this.memberId = `RH-${this.formData.stateResidence.substring(0,2).toUpperCase()}-${Math.floor(10000 + Math.random() * 90000)}`;
+                        this.qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=TRHGN-ID-${this.memberId}`;
+                        this.memberCount++;
+                        localStorage.setItem('reg_total', this.memberCount);
+                        this.formSubmitted = true;
+                    } catch (err) { alert("Network Sync Error."); }
+                    finally { this.loading = false; }
+                },
+
+                async downloadFront() {
+                    const canvas = await html2canvas(document.getElementById("cardFront"), { useCORS: true, scale: 3, backgroundColor: null });
+                    const link = document.createElement('a');
+                    link.download = `TRHGN_Front_${this.formData.name}.png`;
+                    link.href = canvas.toDataURL("image/png");
+                    link.click();
+                },
+
+                async downloadBack() {
+                    const canvas = await html2canvas(document.getElementById("cardBack"), { scale: 3, backgroundColor: null });
+                    const link = document.createElement('a');
+                    link.download = `TRHGN_Back_${this.formData.name}.png`;
+                    link.href = canvas.toDataURL("image/png");
+                    link.click();
+                },
+
+                async saveContent() {
+                    try {
+                        if (this.adminItem.id) {
+                            await db.collection(this.adminItem.target).doc(this.adminItem.id).update({...this.adminItem});
+                        } else {
+                            await db.collection(this.adminItem.target).add({ ...this.adminItem, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+                        }
+                        alert("Synchronized Permanently.");
+                        this.resetAdminForm();
+                    } catch (e) { alert("Database Error."); }
+                },
+
+                handleAdminCloudUpload(e) {
+                    const file = e.target.files[0];
+                    if (!file) return;
+                    this.isSyncing = true;
+                    const fd = new FormData();
+                    fd.append('file', file);
+                    fd.append('upload_preset', 'trhgn_preset');
+                    const xhr = new XMLHttpRequest();
+                    xhr.open('POST', 'https://api.cloudinary.com/v1_1/dadoarbuw/upload', true);
+                    xhr.upload.onprogress = (ev) => { if (ev.lengthComputable) this.uploadProgress = Math.round((ev.loaded / ev.total) * 100); };
+                    xhr.onload = () => {
+                        const data = JSON.parse(xhr.responseText);
+                        if(data.secure_url) {
+                            this.adminItem.image = data.secure_url;
+                            this.adminItem.type = file.type.includes('video') ? 'video' : (file.type.includes('pdf') ? 'doc' : 'image');
+                        }
+                        this.isSyncing = false;
+                    };
+                    xhr.send(fd);
+                },
+
+                handleFileUpload(e) {
+                    const r = new FileReader();
+                    r.onload = (ev) => { this.photoPreview = ev.target.result; };
+                    r.readAsDataURL(e.target.files[0]);
+                },
+
+                editItem(item) { this.adminItem = {...item}; window.scrollTo({top: 0, behavior: 'smooth'}); },
+                async deleteItem(id, target) { if(confirm("Delete Permanently?")) await db.collection(target).doc(id).delete(); },
+                async masterDelete() { if(confirm("CRITICAL: Wipe platform feeds?")) { const cols = ['news', 'executives', 'photos']; for(let c of cols) { const q = await db.collection(c).get(); q.forEach(d => d.ref.delete()); } alert("Wiped."); } },
+                resetAdminForm() { this.adminItem = { id: null, title: '', content: '', image: '', target: 'news', type: 'image', youtubeUrl: '' }; this.uploadProgress = 0; },
+                renderContent(text) { return text ? text.replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" class="text-rhgnBlue underline font-bold">$1</a>') : ""; },
+                parseYoutube(url) { if(!url) return ""; let id = url.includes("v=") ? url.split("v=")[1].split("&")[0] : url.split("be/")[1]; return `https://www.youtube.com/embed/${id}`; },
+                toggleFullScreen(id) { document.getElementById(id).requestFullscreen(); },
+                openMedia(item) { this.selectedArticle = item; },
+                
+                menuItems: [
+                    { id: 'home', title: 'Home Page', icon: 'fa-solid fa-house' },
+                    { id: 'news', title: 'Media Center', icon: 'fa-solid fa-newspaper' },
+                    { id: 'executives', title: 'Council Gallery', icon: 'fa-solid fa-users' },
+                    { id: 'photos', title: 'Media Album', icon: 'fa-solid fa-camera' },
+                    { id: 'votersHub', title: 'Voters Hub', icon: 'fa-solid fa-location-crosshairs' },
+                    { id: 'membership', title: 'Registration', icon: 'fa-solid fa-id-card' },
+                    { id: 'contact', title: 'Contact Us', icon: 'fa-solid fa-phone' }
+                ]
+            }
+        }
+    </script>
+</body>
+</html>
